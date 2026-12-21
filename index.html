@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Fabric 架构 — 完全指南（中文动画版）</title>
+<style>
+:root{
+  --bg:#ffffff;--bg2:#f7f9fc;--bg3:#eef2f8;--bg4:#e8eef6;
+  --bd:#e2e8f0;--bd2:#cbd5e1;
+  --tx:#0f172a;--tx2:#475569;--tx3:#64748b;
+  --gpu:#7c3aed;--gpu2:#ede9fe;
+  --nc:#059669;--nc2:#d1fae5;
+  --rd:#0284c7;--rd2:#dbeafe;
+  --am:#d97706;--am2:#fef3c7;
+  --re:#dc2626;--re2:#fee2e2;
+  --gr:#16a34a;--pk:#db2777;
+  --sc:#6366f1;--sc2:#e0e7ff;
+  --or:#ea580c;--or2:#fed7aa;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,"Liberation Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:15px;line-height:1.7;display:flex;min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* progress bar */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--nc),var(--rd));z-index:100;transition:width .1s linear}
+
+/* sidebar */
+.sidebar{display:none;position:fixed;top:0;left:0;width:228px;height:100vh;overflow-y:auto;padding:1.75rem 1rem 2rem;border-right:1px solid var(--bd);background:var(--bg2)}
+.sidebar-logo{font-family:var(--mono);font-size:10px;color:var(--nc);letter-spacing:2px;text-transform:uppercase;margin-bottom:1rem;padding-bottom:.875rem;border-bottom:1px solid var(--bd);line-height:1.5}
+.sidebar a{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:6px;font-size:11.5px;color:var(--tx2);text-decoration:none;transition:all .2s;font-family:var(--mono);line-height:1.4}
+.sidebar a:hover{background:var(--bg3);color:var(--tx)}
+.sidebar a.active{background:var(--bg3);color:var(--nc);font-weight:500}
+.sidebar a .n{color:var(--tx3);font-size:9px;min-width:20px}
+.sb{height:1px;background:var(--bd);margin:6px 0}
+
+main{margin-left:0;flex:1;padding:0 1.5rem 4rem;max-width:1180px;width:100%}
+section{padding:3.25rem 0 1.75rem;border-bottom:1px solid var(--bd);scroll-margin-top:1rem}
+section:last-child{border-bottom:none}
+
+/* hero */
+.hero{padding:3.75rem 0 2.5rem;position:relative;background:radial-gradient(ellipse 700px 350px at 55% 40%,rgba(5,150,105,.06) 0%,transparent 70%)}
+.hero::before{content:'';position:absolute;inset:0;background-image:linear-gradient(var(--bd) 1px,transparent 1px),linear-gradient(90deg,var(--bd) 1px,transparent 1px);background-size:50px 50px;opacity:.16;pointer-events:none}
+.hero-chip{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--nc);letter-spacing:2px;text-transform:uppercase;border:1px solid var(--nc2);background:rgba(5,150,105,.07);padding:4px 12px;border-radius:100px;margin-bottom:1.25rem;position:relative}
+h1{font-size:3rem;font-weight:800;line-height:1.1;margin-bottom:1rem;position:relative;letter-spacing:-1px}
+h1 em{font-style:normal;color:var(--nc)}
+.hero-sub{font-size:1rem;color:var(--tx2);max-width:640px;position:relative}
+.hero-tags{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.75rem;position:relative}
+.htag{border:1px solid var(--bd);border-radius:8px;padding:.6rem .9rem;background:var(--bg2);min-width:130px}
+.htag .k{font-family:var(--mono);font-size:9px;color:var(--tx3);letter-spacing:1.5px}
+.htag .v{font-size:1.05rem;font-weight:700;color:var(--tx);margin-top:2px}
+.htag .d{font-size:.72rem;color:var(--tx3)}
+
+/* headings */
+.sl{font-family:var(--mono);font-size:10px;color:var(--nc);letter-spacing:3px;text-transform:uppercase;margin-bottom:.5rem}
+h2{font-size:1.7rem;font-weight:800;margin-bottom:.5rem;line-height:1.2;letter-spacing:-.3px}
+h3{font-size:1rem;font-weight:700;margin-bottom:.3rem}
+p{color:var(--tx2);margin-bottom:.875rem;max-width:760px}
+code{font-family:var(--mono);font-size:.84em;background:var(--bg3);border:1px solid var(--bd);padding:.1em .4em;border-radius:4px;color:var(--rd);white-space:nowrap}
+pre{font-family:var(--mono);font-size:.8rem;background:var(--bg3);border:1px solid var(--bd);border-radius:8px;padding:1rem 1.25rem;overflow-x:auto;color:var(--tx2);margin:1rem 0;line-height:1.65}
+pre .k{color:var(--nc)}pre .v{color:var(--rd)}pre .c{color:var(--tx3)}
+strong{color:var(--tx)}
+
+/* cards */
+.card{background:var(--bg2);border:1px solid var(--bd);border-radius:12px;padding:1.1rem 1.4rem;margin:1.1rem 0}
+.card.green{border-color:var(--nc2)}.card.blue{border-color:var(--rd2)}.card.amber{border-color:var(--am2)}.card.red{border-color:var(--re2)}.card.purple{border-color:var(--gpu2)}
+.dbox{background:var(--bg2);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin:1.1rem 0}
+.dbox-bar{padding:7px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;color:var(--tx3)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.hl{border-left:3px solid var(--nc);padding:.7rem 1rem;background:rgba(5,150,105,.07);border-radius:0 8px 8px 0;margin:.875rem 0}
+.hl p{color:var(--tx);margin:0;font-size:.875rem}
+.hl.blue{border-color:var(--rd);background:rgba(2,132,199,.07)}
+.hl.amber{border-color:var(--am);background:rgba(217,119,6,.07)}
+.hl.red{border-color:var(--re);background:rgba(220,38,38,.06)}
+.hl.purple{border-color:var(--gpu);background:rgba(124,58,237,.07)}
+
+/* comparison grids */
+.cmp2{display:grid;grid-template-columns:1fr 1fr;gap:.875rem;margin:1.1rem 0}
+.cmp3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.875rem;margin:1.1rem 0}
+.cmp-col{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.cmp-head{padding:8px 1rem;border-bottom:1px solid var(--bd);font-family:var(--mono);font-size:11px;font-weight:500}
+.cmp-body{padding:.4rem 1rem .8rem}
+
+/* kv table */
+.kv{width:100%;border-collapse:collapse;font-size:.84rem;margin:.4rem 0}
+.kv tr td{padding:6px 0;border-bottom:1px solid var(--bd);vertical-align:top}
+.kv tr:last-child td{border-bottom:none}
+.kv td:first-child{font-family:var(--mono);font-size:.76rem;color:var(--tx3);width:42%;padding-right:.875rem;line-height:1.5}
+.kv td:first-child .en{display:block;font-size:.68rem;color:var(--tx3);opacity:.75}
+
+/* tabs */
+.tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.75rem}
+.tab-btn{padding:6px 13px;border-radius:6px;font-family:var(--mono);font-size:11px;cursor:pointer;border:1px solid var(--bd);background:transparent;color:var(--tx2);transition:all .2s}
+.tab-btn:hover{border-color:var(--bd2);color:var(--tx)}
+.tab-btn.on{border-color:var(--nc);color:var(--nc);background:rgba(5,150,105,.08)}
+.tab-pane{display:none}.tab-pane.on{display:block}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:7px;font-family:var(--mono);font-size:11px;cursor:pointer;border:1px solid var(--bd2);background:var(--bg3);color:var(--tx);transition:all .2s}
+.btn:hover{border-color:var(--nc);color:var(--nc)}
+.btn.primary{background:var(--nc2);border-color:var(--nc);color:var(--nc)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.anim-ctrl{padding:.75rem 1.25rem;border-top:1px solid var(--bd);display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.anim-stat{font-family:var(--mono);font-size:10.5px;color:var(--tx3);flex:1;min-width:180px;line-height:1.5}
+
+/* issue grid */
+.issue-grid{display:grid;grid-template-columns:1fr 1fr;gap:.875rem;margin:1.1rem 0}
+.issue-card{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:.9rem 1.15rem;cursor:pointer;transition:all .2s}
+.issue-card:hover,.issue-card.sel{border-color:var(--re);box-shadow:0 2px 10px rgba(220,38,38,.06)}
+.issue-num{font-family:var(--mono);font-size:11px;color:var(--re);margin-bottom:4px}
+.issue-name{font-size:.95rem;font-weight:700;margin-bottom:3px}
+.issue-hint{font-size:.75rem;color:var(--tx3)}
+.issue-detail{background:var(--bg3);border:1px solid var(--bd);border-radius:10px;padding:1rem 1.25rem;margin-top:.5rem;min-height:120px}
+.fix-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin:1rem 0}
+.fix-card{background:var(--bg2);border:1px solid var(--nc2);border-radius:10px;padding:.875rem 1rem;transition:transform .2s}
+.fix-card:hover{transform:translateY(-2px)}
+.fix-title{font-family:var(--mono);font-size:11px;color:var(--nc);margin-bottom:.35rem;font-weight:600}
+
+svg text{font-family:var(--mono)}
+svg{overflow:visible}
+
+/* reveal animation */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* back to top */
+#totop{position:fixed;right:20px;bottom:24px;width:40px;height:40px;border-radius:50%;border:1px solid var(--bd2);background:var(--bg);color:var(--tx2);cursor:pointer;font-size:18px;display:none;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.08);z-index:50;transition:all .2s}
+#totop:hover{border-color:var(--nc);color:var(--nc)}
+
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:4px}
+
+@media(min-width:1000px){.sidebar{display:block}main{margin-left:228px}}
+@media(max-width:720px){
+  h1{font-size:2.1rem}h2{font-size:1.35rem}
+  .cmp2,.cmp3,.issue-grid,.fix-grid{grid-template-columns:1fr}
+  main{padding:0 1rem 3rem}
+  section{padding:2.5rem 0 1.25rem}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">AI FABRIC<br>架构完全指南 · 中文</div>
+  <a href="#hero"><span class="n">00</span>概览</a>
+  <a href="#why"><span class="n">01</span>为何需要新架构</a>
+  <a href="#clos"><span class="n">02</span>Clos 网络基础</a>
+  <a href="#fattree"><span class="n">03</span>Fat-tree 扩展</a>
+  <a href="#ecmp"><span class="n">04</span>ECMP 等价多路径</a>
+  <a href="#ecmp-roce"><span class="n">05</span>ECMP 与 RoCEv2</a>
+  <a href="#ecmp-issues"><span class="n">06</span>7 种失效模式</a>
+  <a href="#ecmp-fix"><span class="n">07</span>ECMP 解决方案</a>
+  <div class="sb"></div>
+  <a href="#lossless"><span class="n">08</span>无损网络</a>
+  <a href="#pfc"><span class="n">09</span>PFC 深度解析</a>
+  <a href="#pfc-issues"><span class="n">10</span>PFC 的问题</a>
+  <a href="#dcqcn"><span class="n">11</span>DCQCN 拥塞控制</a>
+  <a href="#qos"><span class="n">12</span>QoS 流量分类</a>
+  <div class="sb"></div>
+  <a href="#switch"><span class="n">13</span>交换芯片与缓存</a>
+  <a href="#design"><span class="n">14</span>设计范式</a>
+  <a href="#monitor"><span class="n">15</span>监控与遥测</a>
+  <a href="#cheat"><span class="n">速查</span>速查手册</a>
+</aside>
+
+<main>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <span class="hero-chip">◆ AI 网络架构 · 完全指南</span>
+  <h1>AI Fabric <em>架构</em></h1>
+  <p class="hero-sub">从 Clos 拓扑基础到 ECMP 哈希碰撞、PFC 死锁与 DCQCN —— 全面拆解让大规模 AI 训练成为可能的每一层网络架构。</p>
+  <div class="hero-tags">
+    <div class="htag"><div class="k">TOPOLOGY 拓扑</div><div class="v">Clos</div><div class="d">胖树 / spine-leaf</div></div>
+    <div class="htag"><div class="k">LOAD BALANCE 负载均衡</div><div class="v">ECMP</div><div class="d">+ 7 种失效模式</div></div>
+    <div class="htag"><div class="k">CONGESTION 拥塞控制</div><div class="v">DCQCN</div><div class="d">基于 PFC + ECN</div></div>
+  </div>
+  <!-- animated data flow banner -->
+  <div class="dbox" style="margin-top:1.75rem">
+    <div class="dbox-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:4px">AllReduce 同步突发 — 全 GPU 同时收发（页面加载即演示数据流动）</span></div>
+    <div id="hero-flow-wrap" style="padding:.6rem 1rem;overflow-x:auto">
+      <svg id="hero-flow" viewBox="0 0 900 170" style="min-width:640px;width:100%;display:block"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- 01 WHY -->
+<section id="why" class="reveal">
+  <div class="sl">section 01</div>
+  <h2>为什么 AI 需要一套不同的网络架构</h2>
+  <p>传统数据中心网络可以容忍丢包（由 TCP 负责重传）、允许超订阅（5:1 或 10:1 很常见），并假设东西向流量是突发的。而 AI 训练负载打破了上述每一条假设。</p>
+  <div class="cmp2">
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--tx2);background:var(--bg3)">● 传统数据中心架构</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>超订阅比</td><td>3:1 到 10:1 很常见</td></tr>
+          <tr><td>丢包容忍</td><td>有 — TCP 会重传</td></tr>
+          <tr><td>流量模式</td><td>客户端—服务器，突发</td></tr>
+          <tr><td>时延目标</td><td>1–10ms 可接受</td></tr>
+          <tr><td>协议</td><td>TCP/IP</td></tr>
+          <tr><td>拥塞控制</td><td>TCP CUBIC / BBR</td></tr>
+          <tr><td>流的大小</td><td>混合（短小流 + 大象流）</td></tr>
+          <tr><td>同步性</td><td>无 — 各流相互独立</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--nc);background:var(--nc2)">● AI 训练架构</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>超订阅比</td><td>必须 1:1（全二分带宽）</td></tr>
+          <tr><td>丢包容忍</td><td>零 — RDMA 重传代价极高</td></tr>
+          <tr><td>流量模式</td><td>全互联 all-to-all，完全同步</td></tr>
+          <tr><td>时延目标</td><td>&lt;5µs 交换机时延</td></tr>
+          <tr><td>协议</td><td>RoCEv2（基于 UDP/IP 的 RDMA）</td></tr>
+          <tr><td>拥塞控制</td><td>DCQCN（ECN + CNP）</td></tr>
+          <tr><td>流的大小</td><td>大、长生命周期（梯度张量）</td></tr>
+          <tr><td>同步性</td><td>所有 rank 同时 AllReduce</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="hl red">
+    <p><strong>同步问题：</strong>在 AllReduce 中，每台 GPU 都要在同一时刻向其他所有 GPU 发送数据。这是一种<strong>全互联的同步突发</strong> —— 对共享网络而言是最糟糕的流量模式。只要有一条路径变慢（因 ECMP 不均衡或拥塞），整个训练作业就会停摆，因为每台 GPU 都在等最慢的那一个。</p>
+  </div>
+</section>
+
+<!-- 02 CLOS -->
+<section id="clos" class="reveal">
+  <div class="sl">section 02</div>
+  <h2>Clos 网络 —— 基石</h2>
+  <p>所有现代 AI 网络架构都是 Clos 网络。它由 Charles Clos 于 1953 年为电话交换而发明，通过多条并行路径，在任意输入与输出之间提供无阻塞连接。</p>
+  <div class="dbox">
+    <div class="dbox-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:4px">两层 Clos（spine-leaf）—— 最常见的 AI 架构拓扑，光点为实时流动的数据包</span></div>
+    <div style="padding:1rem 1.5rem;overflow-x:auto">
+      <svg id="clos-svg" viewBox="0 0 820 320" style="min-width:600px;max-height:320px;display:block;margin:0 auto"></svg>
+    </div>
+  </div>
+  <h3 style="margin:1.4rem 0 .5rem">对 AI 至关重要的 Clos 特性</h3>
+  <div class="card">
+    <table class="kv">
+      <tr><td>全二分带宽<span class="en">Full bisection BW</span></td><td>任意服务器都能以满链路速率同时发给任意其他服务器，无超订阅。</td></tr>
+      <tr><td>多条等价路径<span class="en">Multiple equal paths</span></td><td>任意两台 leaf 之间恰好有 N 台 spine = N 条等价路径。spine 越多，并行路径越多。</td></tr>
+      <tr><td>时延均匀<span class="en">Uniform latency</span></td><td>任意 leaf 到 leaf 路径都恰好 2 跳（leaf→spine→leaf），RTT 一致，利于 RDMA。</td></tr>
+      <tr><td>横向扩展<span class="en">Horizontal scale</span></td><td>加 spine 即增带宽，加 leaf 即加服务器，无需重新设计拓扑。</td></tr>
+      <tr><td>故障隔离<span class="en">Failure isolation</span></td><td>一台 spine 故障仅减少 1/N 的可用路径（如 4 台 spine 时减少 25%），流量经 ECMP 自动改道。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 03 FAT-TREE -->
+<section id="fattree" class="reveal">
+  <div class="sl">section 03</div>
+  <h2>Fat-tree —— 扩展 Clos</h2>
+  <p>Fat-tree（胖树）是一种面向规模扩展的特定 Clos 拓扑设计。k 元 fat-tree 使用每台 k 端口的交换机，组织成三层：core（spine）、aggregation（汇聚）和 edge（边缘）。在每台交换机 k 端口的条件下，可扩展到 k³/4 台服务器。</p>
+  <div class="cmp2">
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--gpu);background:var(--gpu2)">● k 元 fat-tree 规模</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>k=4（32 端口）</td><td>16 台服务器，4 个 pod，4 台 core</td></tr>
+          <tr><td>k=8（64 端口）</td><td>128 台服务器，8 个 pod，16 台 core</td></tr>
+          <tr><td>k=16（128 端口）</td><td>1,024 台服务器，16 个 pod，64 台 core</td></tr>
+          <tr><td>k=32（256 端口）</td><td>8,192 台服务器，32 个 pod，256 台 core</td></tr>
+          <tr><td>k=64（512 端口）</td><td>65,536 台服务器 — 超大规模</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--rd);background:var(--rd2)">● 公式</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>Core 交换机</td><td>(k/2)² — 如 k=8：16 台 core</td></tr>
+          <tr><td>Aggregation</td><td>k × k/2 — 如 k=8：32 台</td></tr>
+          <tr><td>Edge 交换机</td><td>k × k/2 — 与汇聚层同数量</td></tr>
+          <tr><td>每交换机服务器</td><td>k/2 — 如 k=8：4 台/交换机</td></tr>
+          <tr><td>服务器总数</td><td>k³/4 — 如 k=8：128 台</td></tr>
+          <tr><td>每对路径数</td><td>(k/2)² — 与 core 数量相同</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="hl blue">
+    <p><strong>真实世界中的 AI 集群：</strong>一个 1024 GPU 的集群（128 节点 × 8 GPU）至少需要 128 个 leaf 端口。采用 k=32（256 端口）交换机：16 台 core、32 台 aggregation、32 台 edge。每台服务器通过 8 块 NIC 连接到 8 个不同的 ToR 端口（rail 优化）。全二分带宽意味着每台服务器的 8 × 400G = 3.2 Tbps 可被任意其他服务器同时访问。</p>
+  </div>
+  <div class="cmp2">
+    <div class="card" style="margin:0">
+      <h3 style="color:var(--nc)">● 两层 spine-leaf（小集群）</h3>
+      <p style="font-size:.86rem;margin:0">适用于 ≤ 约 64 个节点。ToR 直连 spine 层，最简单、时延最低 —— 任意两台服务器间只有 2 跳交换机。多数 64–512 GPU 的 AI pod 采用此方案。</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="color:var(--am)">● 三层（1000+ 节点的大集群）</h3>
+      <p style="font-size:.86rem;margin:0">在 spine 之上增加 super-spine（core）层，服务器间变为 4 跳。每个 pod 都是一个完整的 spine-leaf 子架构。GPT-4 级别的超大规模 AI 训练采用此方案，连接数千个节点。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 ECMP -->
+<section id="ecmp" class="reveal">
+  <div class="sl">section 04</div>
+  <h2>ECMP —— 等价多路径</h2>
+  <p>ECMP（Equal Cost Multi-Path，等价多路径）是让 Clos 架构真正运转起来的路由机制。当交换机到目的地有多条等价下一跳时，ECMP 把流量分摊到这些路径上 —— 理想情况下可同时占满所有并行链路。</p>
+  <div class="dbox">
+    <div class="dbox-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:4px">ECMP 交互演示 —— 点击「发送流」观察哈希分配到路径</span></div>
+    <canvas id="ecmp-canvas" style="display:block;width:100%"></canvas>
+    <div class="anim-ctrl">
+      <button class="btn primary" onclick="ecmpSend()">▶ 发送流</button>
+      <button class="btn" onclick="ecmpReset()">↺ 重置</button>
+      <span class="anim-stat" id="ecmp-stat">点击「发送流」，观察 ECMP 如何把新流哈希到某条路径</span>
+    </div>
+  </div>
+  <h3 style="margin:1.4rem 0 .5rem">ECMP 哈希 —— 五元组（5-tuple）</h3>
+  <p>每台交换机对报文头字段计算哈希来选择下一跳。哈希必须保持一致（同一条流始终走同一路径），以防止乱序。</p>
+  <div class="card">
+    <table class="kv">
+      <tr><td>字段 1</td><td>源 IP 地址（32 或 128 位）</td></tr>
+      <tr><td>字段 2</td><td>目的 IP 地址</td></tr>
+      <tr><td>字段 3</td><td>IP 协议（17 = UDP，RoCEv2 使用）</td></tr>
+      <tr><td>字段 4</td><td>源端口（UDP/TCP）</td></tr>
+      <tr><td>字段 5</td><td>目的端口（UDP/TCP）</td></tr>
+      <tr><td>哈希算法</td><td>CRC-32、XOR，或厂商私有算法</td></tr>
+      <tr><td>输出</td><td>对 ECMP 下一跳组取索引 → 选定使用哪条链路 / 哪台 spine</td></tr>
+    </table>
+  </div>
+  <pre><span class="c"># 概念性的 ECMP 哈希（简化版）</span>
+hash_input = src_ip XOR dst_ip XOR proto XOR src_port XOR dst_port
+ecmp_index = CRC32(hash_input) % num_equal_cost_paths
+<span class="c"># 决定经由哪台 spine 交换机发送</span>
+<span class="c"># 相同五元组 → 永远相同索引 → 流被固定在一条路径上</span></pre>
+</section>
+
+<!-- 05 ECMP + RoCE -->
+<section id="ecmp-roce" class="reveal">
+  <div class="sl">section 05</div>
+  <h2>ECMP 与 RoCEv2 —— 为何 UDP 源端口至关重要</h2>
+  <p>RoCEv2 的目的端口<strong>永远是 4791</strong>。源 IP 固定（即 NIC 地址），目的 IP 固定，协议永远是 UDP（17）。如果没有变化的源端口，<strong>从一块 NIC 到另一块 NIC 的所有流都会哈希到同一条 ECMP 路径</strong> —— 一台 spine 承担全部流量，其余的闲置。</p>
+  <div class="dbox">
+    <div class="dbox-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:4px">无 UDP 源端口熵 vs 有熵 —— 光点为数据流</span></div>
+    <div style="padding:1.25rem 2rem;overflow-x:auto">
+      <svg id="entropy-svg" viewBox="0 0 820 200" style="min-width:600px;max-height:200px;display:block"></svg>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--rd);margin-bottom:.5rem">RNIC 如何生成 UDP 源端口</h3>
+    <table class="kv">
+      <tr><td>哈希输入</td><td>src IP、dst IP、src QPN、dst QPN（Mellanox ConnectX 默认）</td></tr>
+      <tr><td>输出范围</td><td>0xC000–0xFFFF（临时端口范围 top 16K）</td></tr>
+      <tr><td>每 QP</td><td>每个队列对（Queue Pair）获得不同源端口 → 不同 ECMP 路径 → 更好的负载均衡</td></tr>
+      <tr><td>NCCL 环境变量</td><td><code>NCCL_IB_SL</code>、<code>NCCL_SOCKET_NTHREADS</code> 影响 QP 数量，进而影响熵</td></tr>
+      <tr><td>配置检查</td><td><code>mlxconfig -d mlx5_0 query | grep ROCE_HASH</code></td></tr>
+    </table>
+  </div>
+  <div class="hl">
+    <p><strong>NCCL 有意地为每对节点创建多个 QP。</strong>默认情况下 NCCL 为每对创建 2 个 QP（可通过 <code>NCCL_IB_QPS_PER_CONNECTION</code> 配置）。每个 QP 获得不同的 UDP 源端口，把梯度流量分散到多台 spine 交换机。QP 越多 = ECMP 分布越好，代价是占用更多 RNIC 内存。</p>
+  </div>
+</section>
+
+<!-- 06 ECMP ISSUES -->
+<section id="ecmp-issues" class="reveal">
+  <div class="sl">section 06</div>
+  <h2>ECMP 的问题 —— 7 种失效模式</h2>
+  <p>ECMP 对多样化流量表现良好，但 AI 训练会产生病态的流量模式。点击每种问题展开查看完整解析。</p>
+  <div class="issue-grid" id="issue-grid"></div>
+  <div class="issue-detail" id="issue-detail">
+    <div style="font-family:var(--mono);font-size:10px;color:var(--re);margin-bottom:.5rem">← 请从上方选择一种问题</div>
+    <p style="font-size:.875rem;color:var(--tx3)">点击任意一张卡片，查看「是什么 / 对 AI 训练的影响 / 修复方法」。</p>
+  </div>
+</section>
+
+<!-- 07 ECMP FIXES -->
+<section id="ecmp-fix" class="reveal">
+  <div class="sl">section 07</div>
+  <h2>ECMP 的解决方案</h2>
+  <p>没有任何单一方案能解决所有 ECMP 问题。生产环境的 AI 架构会组合多种手段。</p>
+  <div class="fix-grid" id="fix-grid"></div>
+  <h3 style="margin:1.4rem 0 .5rem">顶级 AI 架构实际使用的方案（2024）</h3>
+  <div class="card">
+    <table class="kv">
+      <tr><td>Meta AI 架构</td><td>自适应路由（Arista + 自研）+ DCQCN + PFC，pod 内 rail 优化。</td></tr>
+      <tr><td>Google TPU 架构</td><td>自研 Jupiter 架构，采用光路交换 + 软件定义路由。</td></tr>
+      <tr><td>NVIDIA DGX SuperPOD</td><td>Mellanox Spectrum 自适应路由 + InfiniBand RDMA（或 RoCEv2）。</td></tr>
+      <tr><td>AWS EFA（P4/P5）</td><td>自研架构，采用 SRD（可扩展可靠数据报）—— 通过 NIC 侧逐包负载均衡绕开 ECMP。</td></tr>
+      <tr><td>Azure NDv5</td><td>InfiniBand NDR 400Gbps，带自适应路由的无阻塞架构。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 08 LOSSLESS -->
+<section id="lossless" class="reveal">
+  <div class="sl">section 08</div>
+  <h2>无损网络 —— 为什么以及如何</h2>
+  <p>RDMA RC 模式在丢包时会重传。在 7B 模型的梯度 AllReduce 中，仅仅一个丢弃的报文就可能让 512 张 GPU 停摆，直到重传完成。在 100 Gbps 下，丢一个包 ≈ 1ms 停顿 × 512 GPU = 有效算力预算的浪费。无损架构从根源上杜绝丢包。</p>
+  <div class="cmp2">
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--re);background:var(--re2)">● 有丢包</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>丢包发生</td><td>交换机缓存溢出 → 尾部丢弃</td></tr>
+          <tr><td>检测</td><td>接收方发送 NACK（PSN 不匹配）</td></tr>
+          <tr><td>恢复</td><td>发送方从最后确认的 PSN 重传</td></tr>
+          <tr><td>代价</td><td>RTT + 重传时间（10–100ms+）</td></tr>
+          <tr><td>GPU 影响</td><td>所有 rank 等待最慢的 AllReduce</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--nc);background:var(--nc2)">● 无损架构</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>缓存将满</td><td>交换机向上游发送 PFC PAUSE</td></tr>
+          <tr><td>发送方响应</td><td>在一帧时间内停止发送</td></tr>
+          <tr><td>无丢包</td><td>数据暂存在交换机缓存中，不丢弃</td></tr>
+          <tr><td>代价</td><td>发送方暂停（背压），时延增加</td></tr>
+          <tr><td>缓存余量</td><td>必须足以按线速吸收在途数据</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <h3 style="margin:1.4rem 0 .5rem">Headroom 计算 —— 对 PFC 至关重要</h3>
+  <p>PFC 暂停帧的传播以及发送方停发都需要时间。在此期间所有在途数据必须能装进交换机缓存。</p>
+  <div class="card">
+    <table class="kv">
+      <tr><td>线缆时延</td><td>1m DAC ≈ 5ns，100m 光纤 ≈ 500ns</td></tr>
+      <tr><td>PFC 处理时延</td><td>交换机 ASIC 中约 1µs</td></tr>
+      <tr><td>所需总余量</td><td>(线缆时延 + 处理时延) × 链路速率</td></tr>
+      <tr><td>示例（100GbE，10m）</td><td>10m×5ns + 1µs = 1.05µs × 12.5 GB/s = 约 13KB 最小余量</td></tr>
+      <tr><td>安全系数</td><td>典型配置为计算最小值的 2–4 倍</td></tr>
+      <tr><td>xoff 阈值</td><td>缓存达到（总量 − headroom）时触发 PFC</td></tr>
+      <tr><td>xon 阈值</td><td>缓存回落到 xon 水平时恢复（&lt; xoff）</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 09 PFC -->
+<section id="pfc" class="reveal">
+  <div class="sl">section 09</div>
+  <h2>PFC —— 优先级流控深度解析</h2>
+  <p>802.1Qbb PFC 把以太网的 PAUSE 帧扩展为按优先级控制。它不会停掉全部流量，而是只暂停某一个 802.1p 优先级类（RoCEv2 通常为优先级 3），其他流量（管理、存储）继续通行。</p>
+  <div class="dbox">
+    <div class="dbox-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:4px">PFC 背压级联动画 —— 模拟慢接收方引发的连锁暂停</span></div>
+    <canvas id="pfc-canvas" style="display:block;width:100%"></canvas>
+    <div class="anim-ctrl">
+      <button class="btn primary" onclick="runPFC()">▶ 触发拥塞</button>
+      <button class="btn" onclick="resetPFC()">↺ 重置</button>
+      <span class="anim-stat" id="pfc-stat">点击模拟慢接收方引发的 PFC 背压级联</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--am);margin-bottom:.5rem">PFC PAUSE 帧格式（802.1Qbb）</h3>
+    <table class="kv">
+      <tr><td>Dst MAC</td><td><code>01:80:C2:00:00:01</code> — 链路本地组播，交换机不转发</td></tr>
+      <tr><td>EtherType</td><td><code>0x8808</code> — MAC 控制帧</td></tr>
+      <tr><td>Opcode</td><td><code>0x0101</code> — PFC PAUSE</td></tr>
+      <tr><td>Priority enable</td><td>8 位位图 —— 暂停哪些优先级，Bit 3 = 优先级 3</td></tr>
+      <tr><td>Quanta[0..7]</td><td>每个优先级的暂停时长，单位 512 bit-times。100Gbps 下 <code>0xFFFF</code> ≈ 33ms，<code>0x0000</code> = 恢复</td></tr>
+      <tr><td>触发</td><td>交换机优先级 3 的入口缓存超过 xoff 阈值</td></tr>
+      <tr><td>范围</td><td>只影响直连的上游链路 —— 不是整个网络</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 10 PFC ISSUES -->
+<section id="pfc-issues" class="reveal">
+  <div class="sl">section 10</div>
+  <h2>PFC 的问题 —— 当「无损」出错时</h2>
+  <div class="card red">
+    <h3 style="color:var(--re)">● 队头阻塞（Head-of-line blocking）</h3>
+    <p style="font-size:.86rem">PFC 会暂停某条链路上的整个优先级队列。一个拥塞的流（A→C）会暂停该链路上所有流，包括无关的 B→D。B 是「无辜」的，却因为与拥塞流共享同一优先级而被阻塞。</p>
+    <p style="font-size:.8rem;color:var(--tx3);margin:0"><strong>修复：</strong>更细的优先级划分、更好的 QP 布局，或逐流背压（需要交换机支持虚拟输出队列 VOQ）。</p>
+  </div>
+  <div class="card red">
+    <h3 style="color:var(--re)">● PFC 死锁（Deadlock）</h3>
+    <p style="font-size:.86rem">一个环形的 PAUSE 链：A 暂停 B，B 暂停 C，C 暂停 A。没有任何流能继续推进，整个架构无限期冻结。</p>
+    <pre style="font-size:.78rem;padding:.6rem .875rem;margin:.5rem 0">A──PAUSE──▶B
+▲            │
+└──PAUSE──C◀─┘
+死锁：循环依赖</pre>
+    <p style="font-size:.8rem;color:var(--tx3);margin:0"><strong>修复：</strong>无损流量的路由必须无环。用 DCQCN 尽量避免触发 PFC。用看门狗（watchdog）定时器检测并打破死锁。</p>
+  </div>
+  <h3 style="margin:1.4rem 0 .5rem">PFC 风暴（PFC storm）</h3>
+  <p>一块故障 NIC（固件 bug、驱动问题）持续产生最大 quanta 的 PFC PAUSE 帧。上游交换机停止发送，其缓存因下游数据堆积而填满，于是继续向自己的上游发 PFC，级联向整个架构回传。整个集群吞吐量跌至接近零。</p>
+  <div class="card">
+    <table class="kv">
+      <tr><td>检测</td><td><code>ethtool -S ethX | grep pause</code> — 观察接收端持续的 PFC TX</td></tr>
+      <tr><td>缓解</td><td>交换机上的 PFC storm control —— 对单端口的 PFC 帧限速或丢弃</td></tr>
+      <tr><td>Watchdog</td><td>Mellanox ConnectX 有 PFC watchdog：检测到风暴则关闭无损，通过 <code>mlnx_perf</code> 启用</td></tr>
+      <tr><td>根因</td><td>NIC 固件 bug、优先级映射错误，或交换机缓存配置错误</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 11 DCQCN -->
+<section id="dcqcn" class="reveal">
+  <div class="sl">section 11</div>
+  <h2>DCQCN —— 面向 RDMA 的拥塞控制</h2>
+  <p>DCQCN（Data Center Quantized Congestion Notification）是 RoCEv2 的标准拥塞控制算法。目标是在交换机缓存填满<em>之前</em>对拥塞做出反应，从而在稳态下完全避免 PFC。它结合了交换机侧的 ECN 标记 + 接收方的 CNP 报文 + 发送方的速率控制。</p>
+  <div class="dbox">
+    <div class="dbox-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:4px">DCQCN 反馈环 —— 三个角色（光点沿环路循环流动）</span></div>
+    <div style="padding:1.25rem 2rem;overflow-x:auto">
+      <svg id="dcqcn-svg" viewBox="0 0 820 280" style="min-width:650px;max-height:280px;display:block"></svg>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--nc);margin-bottom:.5rem">DCQCN 算法 —— 速率控制细节</h3>
+    <table class="kv">
+      <tr><td>收到 CNP 时</td><td>Rate ← Rate × (1 − Rhai)。Rhai 默认约 0.5。定时器重置。</td></tr>
+      <tr><td>加性增加</td><td>timer_period 内没有 CNP：Rate += Rai（加性增量），Rai 默认 5 Mbps。</td></tr>
+      <tr><td>快速增加</td><td>连续多个平静周期后：速率更快提升（×2）以迅速恢复。</td></tr>
+      <tr><td>ECN 阈值</td><td>在交换机上以字节配置 ECN 标记 min/max 阈值，WRED 风格。</td></tr>
+      <tr><td>关键可调项</td><td>ConnectX NIC 上的 <code>DCQCN_RP_INITIAL_ALPHA</code> 控制激进程度。</td></tr>
+      <tr><td>vs PFC</td><td>DCQCN 在正常运行时防止 PFC。PFC 是最后的安全网。</td></tr>
+    </table>
+  </div>
+  <div class="hl blue">
+    <p><strong>IP 头中的 ECN 位：</strong>DSCP+ECN 字节中的 2 个 ECN 位：<code>00</code>=不支持 ECN，<code>01</code>=ECT(1)，<code>10</code>=ECT(0)，<code>11</code>=CE（经历拥塞）。RoCEv2 发送方把发出的报文标记为 ECT(0) 或 ECT(1)。当交换机队列超过 ECN 阈值时，把 ECT→CE。接收方看到 CE 就生成 CNP。<strong>没有任何报文被丢弃 —— 只做标记。</strong></p>
+  </div>
+</section>
+
+<!-- 12 QoS -->
+<section id="qos" class="reveal">
+  <div class="sl">section 12</div>
+  <h2>QoS —— 流量分类与排队</h2>
+  <p>不同流量类型必须被分到处理策略不同的队列中。把无损 RDMA 与有损的管理流量混在同一优先级类，会导致 PFC 影响管理流量 —— 拥塞时网络将无法调试。</p>
+  <div class="card">
+    <h3 style="margin-bottom:.5rem">推荐的流量类映射（典型 AI 集群）</h3>
+    <table class="kv">
+      <tr><td>Priority 3（无损）</td><td>RoCEv2 RDMA 流量（AllReduce 梯度、模型参数），启用 PFC。</td></tr>
+      <tr><td>Priority 4（无损）</td><td>RoCEv2 存储流量（checkpoint I/O、数据集加载），独立 PFC 类。</td></tr>
+      <tr><td>Priority 6（严格）</td><td>网络控制（BGP、BFD、LACP），绝不能被饿死 —— 严格优先级。</td></tr>
+      <tr><td>Priority 2（尽力而为）</td><td>Kubernetes 管理、SSH、监控 agent，有损、可丢弃。</td></tr>
+      <tr><td>Priority 0（尽力而为）</td><td>后台/批量（备份、日志），最低优先级，重度限流。</td></tr>
+    </table>
+  </div>
+  <div class="cmp2">
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--rd);background:var(--rd2)">● DSCP 标记（NIC 侧）</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>RoCEv2 默认</td><td>DSCP 26 (AF31) 或 DSCP 46 (EF)</td></tr>
+          <tr><td>Trust 模式</td><td>交换机信任来自服务器的 DSCP（DSCP trust）</td></tr>
+          <tr><td>NIC 配置</td><td><code>mlnx_qos -i eth0 --trust dscp</code></td></tr>
+          <tr><td>映射</td><td>DSCP 26 → 优先级 3 → 启用 PFC 的队列</td></tr>
+          <tr><td>验证</td><td><code>tc qdisc show dev eth0</code></td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--am);background:var(--am2)">● 交换机队列调度</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>Priority 6</td><td>严格优先级 —— 永远最先服务</td></tr>
+          <tr><td>Priority 3,4</td><td>加权公平队列 —— 共享剩余带宽</td></tr>
+          <tr><td>Priority 2,0</td><td>较低权重的 WFQ —— 使用剩余带宽</td></tr>
+          <tr><td>PFC 仅作用于</td><td>无损优先级 3 和 4</td></tr>
+          <tr><td>WRED 作用于</td><td>有损优先级 —— 允许 ECN 而无需 PFC</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 SWITCH ASIC -->
+<section id="switch" class="reveal">
+  <div class="sl">section 13</div>
+  <h2>交换芯片与缓存架构</h2>
+  <p>交换 ASIC 是架构的心脏。理解其内部架构，就能解释为什么某些配置有效、而另一些引发问题。</p>
+  <div class="cmp2">
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--gpu);background:var(--gpu2)">● 常见 AI 架构 ASIC</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>Broadcom Tomahawk 4</td><td>25.6 Tbps，512×50GbE，64MB 共享缓存，常见于采用商用交换芯片的设备。</td></tr>
+          <tr><td>Broadcom Trident 4</td><td>12.8 Tbps，更深的缓存，更适合 AI（Trident 4-X 变体），Arista/Cisco 采用。</td></tr>
+          <tr><td>Mellanox Spectrum-4</td><td>51.2 Tbps，自适应路由，cut-through 模式，用于 NVIDIA Quantum-2。</td></tr>
+          <tr><td>Intel Tofino 2</td><td>12.8 Tbps，P4 可编程，用于自定义转发逻辑。</td></tr>
+          <tr><td>Marvell Teralynx 10</td><td>25.6 Tbps，深缓存，适合无损负载。</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--nc);background:var(--nc2)">● 缓存架构类型</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>共享内存</td><td>所有端口共享一个缓存池，动态分配，利用率高但可能争抢。</td></tr>
+          <tr><td>VOQ</td><td>虚拟输出队列 —— 入口处按目的地分队列，消除 HoL 阻塞，但更复杂。</td></tr>
+          <tr><td>Cut-through</td><td>收齐整个报文前就转发首字节，增加约 100ns 时延，需两端速率匹配。</td></tr>
+          <tr><td>Store-and-forward</td><td>收齐整个报文再转发，时延更高但能处理速率不匹配。</td></tr>
+          <tr><td>缓存深度</td><td>Spine：32–64MB，Leaf/ToR：16–32MB，缓存越大越抗突发但最大时延越高。</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <h3 style="margin:1.4rem 0 .5rem">PFC headroom —— 最关键的缓存计算</h3>
+  <pre><span class="c"># 每端口 PFC headroom 公式</span>
+max_frame_size   = <span class="v">9216</span>  <span class="c"># 字节（jumbo frame）</span>
+cable_latency    = <span class="v">100</span>   <span class="c"># ns（10m DAC ≈ 50ns，加余量）</span>
+pause_proc_delay = <span class="v">1000</span>  <span class="c"># ns（1µs NIC 处理）</span>
+pipeline_delay   = <span class="v">500</span>   <span class="c"># ns（交换机流水线）</span>
+total_latency_ns = cable_latency + pause_proc_delay + pipeline_delay  <span class="c"># = 1600ns</span>
+
+link_speed_bps   = <span class="v">100e9</span> <span class="c"># 100 Gbps</span>
+headroom_bytes   = (total_latency_ns / 1e9) * (link_speed_bps / 8)
+<span class="c">#                = 0.0000016 * 12500000000 = 20,000 bytes = ~20 KB</span>
+
+xoff_threshold   = port_buffer_size - headroom_bytes
+xon_threshold    = xoff_threshold - max_frame_size  <span class="c"># 迟滞</span></pre>
+</section>
+
+<!-- 14 DESIGN -->
+<section id="design" class="reveal">
+  <div class="sl">section 14</div>
+  <h2>AI 架构设计范式</h2>
+  <div class="card purple">
+    <h3 style="color:var(--gpu)">● Rail 优化（Rail optimization）</h3>
+    <p style="font-size:.86rem">每块 GPU 绑定到特定 NIC 和特定 ToR 端口。GPU 0 永远用 NIC 0，NIC 0 永远连 ToR 端口 0。这保证了 PCIe 本地 DMA（无跨 socket 跳转），并让所有节点上 GPU X 的流量始终使用同一组 spine —— ECMP 行为可预测。</p>
+    <pre style="font-size:.76rem;padding:.6rem .875rem;margin:.5rem 0">Node 0: GPU0→NIC0→ToR-port0→Spine-set-A
+Node 0: GPU1→NIC1→ToR-port1→Spine-set-B
+...
+Node N: GPU0→NIC0→ToR-portN→Spine-set-A</pre>
+  </div>
+  <div class="card blue">
+    <h3 style="color:var(--rd)">● 专用 GPU 网络（Dedicated GPU fabric）</h3>
+    <p style="font-size:.86rem">为三类流量分别建网：(1) GPU 间训练流量，(2) 存储/checkpoint I/O，(3) 管理/Kubernetes 控制面。各自使用独立的物理或虚拟架构，配置不同的 QoS、PFC 与路由。防止存储 I/O 风暴影响训练时延。</p>
+    <table class="kv" style="margin-top:.5rem">
+      <tr><td>GPU fabric</td><td>RoCEv2，无损，全二分带宽</td></tr>
+      <tr><td>Storage fabric</td><td>RoCEv2 或 TCP，不同优先级类</td></tr>
+      <tr><td>Mgmt fabric</td><td>TCP，带外，1GbE/10GbE</td></tr>
+    </table>
+  </div>
+  <h3 style="margin:1.4rem 0 .5rem">生产环境 AI 集群设计检查清单</h3>
+  <div class="card">
+    <table class="kv">
+      <tr><td>超订阅比</td><td>GPU 网络用 1:1，所有 spine-to-leaf 链路零超订阅。</td></tr>
+      <tr><td>MTU</td><td>全链路 9000 字节，端到端核验：服务器、NIC、交换机。</td></tr>
+      <tr><td>PFC</td><td>只在 RoCEv2 优先级启用，正确配置 xoff/xon 与 headroom。</td></tr>
+      <tr><td>ECN</td><td>所有交换机端口启用 WRED-ECN，按队列调整 min/max 阈值。</td></tr>
+      <tr><td>DCQCN</td><td>NIC 固件启用，调整 Rhai（默认 0.5）与定时器周期。</td></tr>
+      <tr><td>QoS</td><td>至少 3–4 个优先级类，绝不在同一优先级混用无损 + 有损。</td></tr>
+      <tr><td>GID index</td><td>RoCEv2 设 <code>NCCL_IB_GID_INDEX=3</code>，在每块 NIC 上用 <code>show_gids</code> 验证。</td></tr>
+      <tr><td>nvidia-peermem</td><td>每个节点加载，<code>lsmod | grep nvidia_peermem</code> 验证。</td></tr>
+      <tr><td>ECMP 熵</td><td>NCCL 每对节点用多个 QP，在 spine 上核验链路利用率均衡。</td></tr>
+      <tr><td>自适应路由</td><td>交换机支持就启用（Mellanox Spectrum、Arista、Cisco Nexus 9K）。</td></tr>
+      <tr><td>BFD</td><td>所有链路启用双向转发检测，亚秒级故障检测。</td></tr>
+      <tr><td>监控</td><td>每端口 TX/RX、PFC pause 计数、ECMP 不均衡比、缓存占用。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 15 MONITOR -->
+<section id="monitor" class="reveal">
+  <div class="sl">section 15</div>
+  <h2>架构监控与遥测</h2>
+  <p>无法测量就无法管理。AI 架构的问题往往表现为细微的吞吐下降，若没有合适的指标就难以察觉。</p>
+  <div class="cmp2">
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--am);background:var(--am2)">● 关键交换机指标</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>端口 TX/RX 利用率</td><td>各 spine 应大致相等，不均衡 → ECMP 问题。</td></tr>
+          <tr><td>PFC pause TX</td><td>本端口发送 PAUSE 的频率，稳态应接近零。</td></tr>
+          <tr><td>PFC pause RX</td><td>上游暂停本端口的频率，指示下游拥塞。</td></tr>
+          <tr><td>ECN 标记</td><td>被标 CE 的报文，非零表示正在发生拥塞。</td></tr>
+          <tr><td>缓存占用</td><td>每端口、每队列，接近 xoff = 有触发 PFC 风险。</td></tr>
+          <tr><td>丢弃计数</td><td>无损优先级上必须为零，任何丢弃 = 配置问题。</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-head" style="color:var(--gpu);background:var(--gpu2)">● 关键 NIC 指标</div>
+      <div class="cmp-body">
+        <table class="kv">
+          <tr><td>rx_pfc_paused</td><td>本 NIC 被下游交换机暂停的次数。</td></tr>
+          <tr><td>rx_cnp</td><td>收到的 CNP —— 表示该 NIC 正在收到拥塞信号。</td></tr>
+          <tr><td>tx_cnp</td><td>发出的 CNP —— 表示该 NIC 检测到 CE 标记报文。</td></tr>
+          <tr><td>np_cnp_sent</td><td>生成的 DCQCN 通知报文。</td></tr>
+          <tr><td>rx_ecn_marked</td><td>收到带 CE 标记的报文。</td></tr>
+          <tr><td>duplicate_request</td><td>NACK 触发的重传 —— 无损正常时应为零。</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <h3 style="margin:1.4rem 0 .5rem">INT —— 带内网络遥测</h3>
+  <p>现代交换机（基于 Tofino、Spectrum-3+）可以在报文穿越架构时，直接把遥测数据写进报文。每一跳加入：进出时间戳、该交换机的队列深度、端口 ID。端主机据此重建逐跳时延，精确定位是哪台交换机造成了时延尖峰 —— 对调试大型 AI 集群中的 ECMP 不均衡和拥塞热点至关重要。</p>
+  <div class="card">
+    <table class="kv">
+      <tr><td>时延分解</td><td>识别哪一跳对 AllReduce 时延尖峰贡献最大。</td></tr>
+      <tr><td>队列深度历史</td><td>每交换机、每队列随时间的变化 → 找到突发流。</td></tr>
+      <tr><td>ECMP 流跟踪</td><td>每条流走哪台 spine → 验证熵是否生效。</td></tr>
+      <tr><td>大象流检测</td><td>标记在单条路径上占用 &gt;10% 链路带宽的流。</td></tr>
+    </table>
+  </div>
+  <pre><span class="c"># 架构健康检查关键命令</span>
+ethtool -S eth0 | grep -E <span class="k">"pause|ecn|drop|cnp"</span>   <span class="c"># NIC 计数器</span>
+show interface counters                              <span class="c"># 交换机端口统计</span>
+mlnx_perf -i eth0                                   <span class="c"># Mellanox 性能计数器</span>
+nccl-tests -b 1G -e 8G -f 2 -g 8 --op=all_reduce  <span class="c"># 实测 AllReduce 带宽</span>
+perftest/ib_read_bw -d mlx5_0 -x 3                 <span class="c"># RDMA 带宽基线</span></pre>
+</section>
+
+<!-- CHEATSHEET -->
+<section id="cheat" style="border-bottom:none">
+  <div class="sl">cheatsheet</div>
+  <h2>AI 架构 —— 速查手册</h2>
+  <div class="card blue">
+    <h3 style="color:var(--rd);margin-bottom:.5rem">必须记住的数字</h3>
+    <table class="kv">
+      <tr><td>RoCEv2 目的端口</td><td><code>4791</code>（0x12B7）—— 永远不变</td></tr>
+      <tr><td>PFC quanta 单位</td><td>512 bit（64 字节）</td></tr>
+      <tr><td>ECN CE 位</td><td>IP ECN = <code>11</code>（二进制）</td></tr>
+      <tr><td>DCQCN CNP opcode</td><td>BTH <code>0x81</code></td></tr>
+      <tr><td>最大 CNP 速率</td><td>每条流每 50µs 最多 1 个</td></tr>
+      <tr><td>ECMP 源端口范围</td><td><code>0xC000–0xFFFF</code></td></tr>
+      <tr><td>PFC 目的 MAC</td><td><code>01:80:C2:00:00:01</code></td></tr>
+      <tr><td>PFC EtherType</td><td><code>0x8808</code>（MAC Control）</td></tr>
+      <tr><td>Jumbo MTU</td><td>9000 字节</td></tr>
+      <tr><td>无损优先级</td><td>通常 802.1p=3</td></tr>
+      <tr><td>k 元服务器数</td><td>k³/4</td></tr>
+      <tr><td>GID index（RoCEv2）</td><td>3（<code>NCCL_IB_GID_INDEX=3</code>）</td></tr>
+    </table>
+  </div>
+  <div class="card red">
+    <h3 style="color:var(--re);margin-bottom:.5rem">ECMP 问题速查</h3>
+    <table class="kv">
+      <tr><td>大象流</td><td>一条大流独占一条路径 → 其他路径利用率不足。</td></tr>
+      <tr><td>哈希极化</td><td>多个 ECMP 层级产生相同哈希输出 → 全部流量走同一路径。</td></tr>
+      <tr><td>哈希碰撞</td><td>两条不同流哈希到同一值 → 一台 spine 承担两者。</td></tr>
+      <tr><td>Incast</td><td>N 条流 → 1 个目的 → 交换机缓存溢出。</td></tr>
+      <tr><td>非对称故障</td><td>链路已断但 ECMP 仍向它路由 → 黑洞，直到 BFD 检测到。</td></tr>
+      <tr><td>乱序</td><td>逐包负载均衡导致 PSN 不匹配 → NACK 风暴。</td></tr>
+      <tr><td>长流饿死</td><td>大流主导 ECMP 组时，短流得到差路径。</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:.5rem">故障排查决策树</h3>
+    <table class="kv">
+      <tr><td>AllReduce 带宽低</td><td>1. 查 PFC pause 计数　2. 查 spine 上 ECMP 均衡　3. 确认 GDR 已启用　4. 跑 nccl-tests 基线</td></tr>
+      <tr><td>时延波动</td><td>1. 查 ECN 标记（DCQCN 是否触发）　2. 查缓存占用　3. 排查异常大象流　4. 验证 MTU 一致</td></tr>
+      <tr><td>训练挂起</td><td>1. 查 PFC 死锁（所有端口显示最大 pause）　2. 验证 NCCL 超时　3. 查 NIC 固件崩溃　4. 查 nvidia-peermem 未加载</td></tr>
+      <tr><td>NACK 风暴</td><td>1. 查无损优先级丢包（应为零）　2. MTU 不匹配　3. ICRC 错误（线缆）　4. PFC 配置不对称</td></tr>
+      <tr><td>ECMP 不均衡</td><td>1. 查 NIC 上 UDP 源端口范围　2. 验证每对多个 QP　3. 可用则启用自适应路由　4. 查跨交换层的哈希极化</td></tr>
+    </table>
+  </div>
+  <div class="hl" style="margin-top:1.5rem">
+    <p style="font-size:.8rem;color:var(--tx3)">本页为英文原版 <span style="color:var(--nc)">losslessnetwork.com/ai-fabric-guide</span> 的中文翻译与动画重制版。技术数值、命令与协议字段均按原文保留。</p>
+  </div>
+</section>
+
+</main>
+
+<button id="totop" title="返回顶部">↑</button>
+
+<script>
+/* ============ top progress + back-to-top + active nav ============ */
+const progress=document.getElementById('progress');
+const totop=document.getElementById('totop');
+const secs=[...document.querySelectorAll('section[id]')];
+const navLinks=[...document.querySelectorAll('.sidebar a')];
+window.addEventListener('scroll',()=>{
+  const h=document.documentElement.scrollHeight-window.innerHeight;
+  progress.style.width=(h>0?(window.scrollY/h*100):0)+'%';
+  totop.style.display=window.scrollY>500?'flex':'none';
+  let cur='';secs.forEach(s=>{if(window.scrollY>=s.offsetTop-100)cur=s.id;});
+  navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur));
+},{passive:true});
+totop.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+
+/* ============ reveal on scroll ============ */
+const io=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+},{threshold:.08});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ============ tab helper ============ */
+function switchTab(name,btn,grp){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.'+grp+' .tab-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('tab-'+name).classList.add('on');
+  btn.classList.add('on');
+}
+
+/* ============ ECMP issues data (中文化) ============ */
+const ISSUES=[
+  {n:'01',name:'大象流问题',badge:'影响最大',
+   desc:'<strong style="color:var(--re)">是什么：</strong>一条巨大的长生命周期流（例如 28GB 的梯度张量）哈希到 Spine 1。所有与它竞争 Spine 1 的流量都被限速，而 Spine 2/3/4 却利用不足。大象流「霸占」了一条 ECMP 路径。<br><br><strong style="color:var(--rd)">对 AI 训练的影响：</strong>NCCL AllReduce 同时产生大量梯度大流。如果 GPU 0→GPU 8 哈希到 Spine 1，且 GPU 1→GPU 9 也哈希到 Spine 1（碰撞），两者就以 50% 速度共享一台 spine，其他 spine 闲置。AllReduce 耗时变为必要的 2 倍。<br><br><strong style="color:var(--nc)">修复：</strong>自适应路由（监控每条路径利用率，不均衡时迁移流）。另外：每对节点更多 QP = 更多流多样性 = 更低的碰撞概率。'},
+  {n:'02',name:'哈希极化',badge:'隐蔽',
+   desc:'<strong style="color:var(--re)">是什么：</strong>在三层 Clos 中，Leaf 层的 ECMP 哈希选中 Spine A。由于两次哈希使用相同的五元组，Aggregation 层的哈希<strong>也</strong>选中 Spine A。经过多个 ECMP 层级的所有流量总是选择同一条路径 —— 额外的并行路径从未被使用。<br><br><strong style="color:var(--rd)">为何发生：</strong>两个 ECMP 层级使用相同的 CRC 多项式。同一条流在第 1 层的哈希输出，在第 2 层映射到相同索引。结果：完整的三层架构表现得像单一路径。<br><br><strong style="color:var(--nc)">修复：</strong>每个 ECMP 层级使用不同的哈希种子或多项式。多数 ASIC 支持按层级配置哈希种子。例如 Broadcom：第 1 层 <code>hash_seed 0</code>，第 2 层 <code>hash_seed 1</code>。'},
+  {n:'03',name:'哈希碰撞',badge:'概率性',
+   desc:'<strong style="color:var(--re)">是什么：</strong>两条不同的流产生相同哈希值 → 都被分配到同一台 spine。一台 spine 承受 2 条流，可能达到其份额的 200%，而其他 spine 承载 0。即使熵很好，流足够多时碰撞不可避免（生日悖论）。<br><br><strong style="color:var(--rd)">数学：</strong>4 条 ECMP 路径、16 条流时，所有流完美分散的概率很低。任一路径上的期望最大负载约为平均值的 1.5–2 倍。<br><br><strong style="color:var(--nc)">修复：</strong>更多 ECMP 路径（更多 spine）降低碰撞概率。自适应路由检测过载路径并迁移流。NCCL：每对节点更多 QP 增加流多样性。'},
+  {n:'04',name:'Incast 拥塞',badge:'AllReduce 杀手',
+   desc:'<strong style="color:var(--re)">是什么：</strong>AllReduce 期间，N 个 GPU 节点同时向同一目的发送梯度数据。在接收端 ToR 交换机上：N 条上行链路汇聚到 1 个下行端口。即使是 1:1 超订阅，交换机缓存也无法瞬时吸收 N×400G → 400G。<br><br><strong style="color:var(--rd)">对 AI 训练的影响：</strong>64 个节点同时 AllReduce，64 条流同时冲击一台 ToR。缓存填满 → ECN 标记或触发 PFC → 全部 64 个发送方减速。「惊群」效应使有效吞吐减半。<br><br><strong style="color:var(--nc)">修复：</strong>DCQCN 反应足够快，多数情况下可防止缓存溢出。Ring-AllReduce 限制每个节点一次只发给 1 个对端 —— 大幅减少 incast。错峰发送（NCCL 流水线）分散突发。'},
+  {n:'05',name:'非对称路由（链路故障）',badge:'黑洞风险',
+   desc:'<strong style="color:var(--re)">是什么：</strong>Leaf 2 与 Spine 3 之间的链路故障。Leaf 2 的 ECMP（检测到故障后）把 Spine 3 从组中移除。但 Leaf 1 可能尚未检测到故障，其 ECMP 组中仍有 Spine 3。经 Leaf 1 → Spine 3 → Leaf 2 路由的报文被丢进黑洞。<br><br><strong style="color:var(--rd)">故障检测时间：</strong>默认 BGP hold-down：90 秒。启用 BFD：300ms。没有快速检测，黑洞会导致 NCCL 超时和作业重启。<br><br><strong style="color:var(--nc)">修复：</strong>所有链路启用 BFD（双向转发检测）——50–300ms 检测故障。BGP 快速收敛定时器。ECMP 无环备份（LFA）预先计算备份路径。'},
+  {n:'06',name:'报文乱序',badge:'RDMA 致命',
+   desc:'<strong style="color:var(--re)">是什么：</strong>逐包负载均衡（而非逐流）把同一 RDMA 连接的连续报文经由不同 spine 路由。即使极小的时延差（±5µs），也会导致报文到达接收方时 PSN 乱序。<br><br><strong style="color:var(--rd)">对 RDMA 的影响：</strong>PSN 不匹配触发 NAK。发送方必须从被 NACK 的 PSN 重传。如果每个包都走不同路径，每个包都触发 NAK → 吞吐为 0（持续重传循环）。<br><br><strong style="color:var(--nc)">修复：</strong>逐流 ECMP（而非逐包）——按五元组哈希，绝不按逐包随机。这是默认且正确的行为。对 RDMA 负载，「自适应路由」必须以逐 flowlet 实现，而非逐包。'},
+  {n:'07',name:'长流饿死',badge:'公平性问题',
+   desc:'<strong style="color:var(--re)">是什么：</strong>AllReduce 梯度流是长生命周期的（数秒到数分钟）。在长流之后启动的短生命周期流（checkpoint、参数服务器）发现所有 ECMP 组已被大梯度流占据。短流得到差路径和高时延。<br><br><strong style="color:var(--rd)">对训练的影响：</strong>checkpoint I/O 在梯度同步期间启动 → checkpoint 数据与梯度数据共享路径 → 两者都变慢 → checkpoint 拉长训练步时间 → MFU（模型算力利用率）下降。<br><br><strong style="color:var(--nc)">修复：</strong>训练与存储流量使用分离的网络架构。或者：QoS 优先级让 checkpoint 使用独立的优先级类。Flowlet 切换允许陈旧流在出现间隙时被重新分配。'},
+];
+const issueGrid=document.getElementById('issue-grid');
+ISSUES.forEach((iss,i)=>{
+  const d=document.createElement('div');
+  d.className='issue-card';d.id='iss-'+i;
+  d.innerHTML=`<div class="issue-num">${iss.n} — <span style="color:var(--am)">${iss.badge}</span></div><div class="issue-name">${iss.name}</div><div class="issue-hint">点击展开 →</div>`;
+  d.onclick=()=>{
+    document.querySelectorAll('.issue-card').forEach(c=>c.classList.remove('sel'));
+    d.classList.add('sel');
+    document.getElementById('issue-detail').innerHTML=`<div style="font-family:var(--mono);font-size:10px;color:var(--re);margin-bottom:.5rem">问题 ${iss.n}：${iss.name}</div><p style="font-size:.875rem;color:var(--tx2);line-height:1.75">${iss.desc}</p>`;
+  };
+  issueGrid.appendChild(d);
+});
+
+/* ============ ECMP fixes (中文化) ============ */
+const FIXES=[
+  {title:'自适应路由',desc:'交换机实时监控每条路径的利用率。若 Spine 1 负载 >80% 而 Spine 2 <30%，新流不论哈希结果都被导向 Spine 2。解决：大象流、哈希碰撞。需要智能交换 ASIC（Mellanox Spectrum、Arista EOS）。'},
+  {title:'每对节点多个 QP',desc:'NCCL 为每对 (src, dst) 创建 2 个以上 QP。每个 QP 获得不同 UDP 源端口 → 不同 ECMP 哈希 → 不同 spine。QP 越多 = 流多样性越高。配置：NCCL_IB_QPS_PER_CONNECTION=4。解决：哈希碰撞、哈希极化。'},
+  {title:'逐级哈希种子',desc:'在每个 ECMP 层级配置不同的哈希多项式种子。Leaf 用 seed 0，spine 用 seed 1，打破哈希极化。Broadcom 配置：每层 <code>ip ecmp-hash seed X</code>。解决：哈希极化。'},
+  {title:'Flowlet 切换',desc:'把长流拆成「flowlet」（由空闲间隔分隔的突发）。每个 flowlet 可走不同的 ECMP 路径，提供类似逐包的均衡而不引起乱序。间隔阈值典型 500µs。解决：大象流饿死。'},
+  {title:'BFD + 快速收敛',desc:'双向转发检测：3×100ms 定时器在 300ms 内检测链路故障，BGP 立即从 ECMP 组移除故障路径，防止故障期间的黑洞。解决：非对称路由。'},
+  {title:'分离架构',desc:'训练、存储、管理流量做物理或虚拟分离。训练用专用无损架构，存储用独立优先级类，消除交叉流量干扰。解决：长流饿死、存储 incast。'},
+];
+const fixGrid=document.getElementById('fix-grid');
+FIXES.forEach(f=>{
+  const d=document.createElement('div');d.className='fix-card';
+  d.innerHTML=`<div class="fix-title">◆ ${f.title}</div><p style="font-size:.8rem;color:var(--tx2);line-height:1.55">${f.desc}</p>`;
+  fixGrid.appendChild(d);
+});
+
+/* ============ HERO animated AllReduce flow ============ */
+(function(){
+  const svg=document.getElementById('hero-flow');
+  const NS='http://www.w3.org/2000/svg';
+  const gpus=[[40,40],[40,85],[40,130],[860,40],[860,85],[860,130]];
+  const cx=450,cy=85;
+  function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+  // hub
+  svg.appendChild(el('rect',{x:cx-95,y:cy-42,width:190,height:84,rx:10,fill:'#eef2f8',stroke:'#059669','stroke-width':1.6}));
+  const hubt=el('text',{x:cx,y:cy-6,'text-anchor':'middle',fill:'#059669','font-size':13,'font-weight':600});hubt.textContent='无损 Fabric';svg.appendChild(hubt);
+  const hubt2=el('text',{x:cx,y:cy+14,'text-anchor':'middle',fill:'#64748b','font-size':10});hubt2.textContent='Clos · ECMP · DCQCN';svg.appendChild(hubt2);
+  // gpu nodes + paths
+  gpus.forEach((g,i)=>{
+    const left=i<3;
+    const r=el('rect',{x:g[0]-(left?0:64),y:g[1]-17,width:64,height:34,rx:7,fill:'#f7f9fc',stroke:'#7c3aed','stroke-width':1.4});
+    svg.appendChild(r);
+    const t=el('text',{x:g[0]+(left?32:-32),y:g[1]+4,'text-anchor':'middle',fill:'#7c3aed','font-size':10});t.textContent='GPU '+i;svg.appendChild(t);
+    // path from hub edge to gpu
+    const sx=left?cx-95:cx+95, ex=left?g[0]+64:g[0]-64;
+    const d=`M ${sx} ${cy} C ${left?sx-90:sx+90} ${cy}, ${left?ex+70:ex-70} ${g[1]}, ${ex} ${g[1]}`;
+    const p=el('path',{d,fill:'none',stroke:'#cbd5e1','stroke-width':1.2});svg.appendChild(p);
+    // moving packet
+    const cols=['#7c3aed','#059669','#0284c7','#d97706','#db2777','#ea580c'];
+    for(let k=0;k<2;k++){
+      const c=el('circle',{r:4,fill:cols[i],opacity:.9});
+      const anim=el('animateMotion',{dur:(2.2+i*.25)+'s',begin:(k*1.1+i*.15)+'s',repeatCount:'indefinite',path:d});
+      c.appendChild(anim);svg.appendChild(c);
+    }
+  });
+  const note=el('text',{x:450,y:162,'text-anchor':'middle',fill:'#94a3b8','font-size':9});note.textContent='所有 GPU 同时收发 · 任一条路径变慢，全体等待最慢者';svg.appendChild(note);
+})();
+
+/* ============ CLOS animated topology ============ */
+(function(){
+  const svg=document.getElementById('clos-svg');
+  const NS='http://www.w3.org/2000/svg';
+  function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+  const defs=el('defs',{});
+  const mk=el('marker',{id:'ar',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'});
+  mk.appendChild(el('path',{d:'M2 1L8 5L2 9',fill:'none',stroke:'context-stroke','stroke-width':1.5,'stroke-linecap':'round'}));defs.appendChild(mk);svg.appendChild(defs);
+  const spines=[150,310,470,630], leaves=[110,270,430,590];
+  // full mesh lines (drawn first so layer labels can sit cleanly on top)
+  const paths=[];
+  leaves.forEach(lx=>spines.forEach(sx=>{
+    const d=`M ${lx} 158 L ${sx} 76`;
+    svg.appendChild(el('line',{x1:lx,y1:158,x2:sx,y2:76,stroke:'#0284c7','stroke-width':1,opacity:.35}));
+    paths.push(d);
+  }));
+  // layer labels with backing plate so mesh lines never strike through text
+  function layerLabel(y,txt,w){
+    svg.appendChild(el('rect',{x:410-w/2,y:y-11,width:w,height:16,rx:3,fill:'#f7f9fc'}));
+    const t=el('text',{x:410,y,'text-anchor':'middle',fill:'#64748b','font-size':10,'letter-spacing':1});t.textContent=txt;svg.appendChild(t);
+  }
+  layerLabel(22,'SPINE LAYER 脊层',140);
+  // LEAF 层标签不放在连线穿行区，改到 leaf 节点行下方（见下方 leafLbl）
+  // spines
+  spines.forEach((sx,i)=>{
+    svg.appendChild(el('rect',{x:sx-50,y:32,width:100,height:44,rx:7,fill:'#f7f9fc',stroke:'#0284c7','stroke-width':1.5}));
+    [['Spine '+(i+1),52,'#0284c7',11],['400GbE ×32',68,'#64748b',9]].forEach(row=>{const t=el('text',{x:sx,y:row[1],'text-anchor':'middle',fill:row[2],'font-size':row[3]});t.textContent=row[0];svg.appendChild(t);});
+  });
+  // leaves
+  leaves.forEach((lx,i)=>{
+    svg.appendChild(el('rect',{x:lx-50,y:158,width:100,height:44,rx:7,fill:'#f7f9fc',stroke:'#059669','stroke-width':1.5}));
+    [['Leaf '+(i+1),178,'#059669',11],['ToR 交换机',194,'#64748b',9]].forEach(row=>{const t=el('text',{x:lx,y:row[1],'text-anchor':'middle',fill:row[2],'font-size':row[3]});t.textContent=row[0];svg.appendChild(t);});
+  });
+  // moving packets along selected complete paths (leaf -> spine -> leaf)
+  const demo=[
+    {d:'M 110 158 L 470 76 L 590 158',c:'#7c3aed',b:'0s'},
+    {d:'M 270 158 L 150 76 L 430 158',c:'#d97706',b:'.8s'},
+    {d:'M 590 158 L 630 76 L 270 158',c:'#db2777',b:'1.6s'},
+    {d:'M 430 158 L 310 76 L 110 158',c:'#16a34a',b:'2.4s'},
+  ];
+  demo.forEach(o=>{
+    const c=el('circle',{r:5,fill:o.c,opacity:.95});
+    c.appendChild(el('animateMotion',{dur:'3.4s',begin:o.b,repeatCount:'indefinite',path:o.d}));
+    svg.appendChild(c);
+  });
+  // LEAF 层标签移到 leaf 节点行下方空白区，彻底避开全互联连线穿行区
+  const leafLbl=el('text',{x:410,y:220,'text-anchor':'middle',fill:'#64748b','font-size':10,'letter-spacing':1});leafLbl.textContent='LEAF / ToR LAYER 叶层';svg.appendChild(leafLbl);
+  const note=el('text',{x:410,y:242,'text-anchor':'middle',fill:'#64748b','font-size':10});note.textContent='每台 leaf 连到每台 spine · 任意两台 leaf 间恰好 4 条等价路径 · 任意路径恰好 2 跳';svg.appendChild(note);
+  const note2=el('text',{x:410,y:260,'text-anchor':'middle',fill:'#94a3b8','font-size':9});note2.textContent='光点演示一条流：Leaf → Spine → Leaf（均匀时延，利于 RDMA）';svg.appendChild(note2);
+})();
+
+/* ============ UDP entropy comparison ============ */
+(function(){
+  const svg=document.getElementById('entropy-svg');
+  const NS='http://www.w3.org/2000/svg';
+  function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+  function txt(x,y,s,fill,size,anchor){const t=el('text',{x,y,'text-anchor':anchor||'middle',fill,'font-size':size||10});t.textContent=s;svg.appendChild(t);return t;}
+  // LEFT: without entropy
+  txt(170,20,'无源端口熵（全部挤在 Spine 1）','#dc2626',10);
+  svg.appendChild(el('rect',{x:20,y:32,width:90,height:50,rx:6,fill:'#f7f9fc',stroke:'#7c3aed'}));
+  txt(65,58,'NIC A','#7c3aed',10);txt(65,74,'src:0x1000','#64748b',9);
+  svg.appendChild(el('line',{x1:110,y1:57,x2:160,y2:40,stroke:'#dc2626','stroke-width':3}));
+  svg.appendChild(el('line',{x1:110,y1:57,x2:160,y2:70,stroke:'#64748b','stroke-width':1,opacity:.3}));
+  svg.appendChild(el('line',{x1:110,y1:57,x2:160,y2:100,stroke:'#64748b','stroke-width':1,opacity:.3}));
+  const spinesL=[['Spine1 100%',28,'#dc2626'],['Spine2 0%',58,'#64748b'],['Spine3 0%',88,'#64748b']];
+  spinesL.forEach((s,i)=>{svg.appendChild(el('rect',{x:160,y:s[1],width:70,height:24,rx:5,fill:'#f7f9fc',stroke:s[2],opacity:i? .5:1,'stroke-width':i?1:1.6}));txt(195,s[1]+16,s[0],s[2],9);});
+  txt(170,138,'相同哈希 → 相同路径','#dc2626',9);txt(170,153,'dst:4791 永远不变','#dc2626',9);txt(170,168,'src:0x1000 永远不变','#dc2626',9);
+  // dashed divider
+  svg.appendChild(el('line',{x1:410,y1:15,x2:410,y2:195,stroke:'#cbd5e1','stroke-width':1,'stroke-dasharray':'4 3'}));
+  // RIGHT: with entropy
+  txt(620,20,'有源端口熵（分散到所有 spine）','#059669',10);
+  svg.appendChild(el('rect',{x:470,y:32,width:90,height:50,rx:6,fill:'#f7f9fc',stroke:'#7c3aed'}));
+  txt(515,52,'NIC A','#7c3aed',10);txt(515,66,'QP0:src:0xC001','#64748b',8);txt(515,78,'QP1:src:0xC002','#64748b',8);
+  const rcols=['#059669','#0284c7','#d97706'];
+  const rpaths=[['M 560 50 L 610 35',rcols[0]],['M 560 57 L 610 65',rcols[1]],['M 560 64 L 610 95',rcols[2]]];
+  rpaths.forEach(p=>svg.appendChild(el('path',{d:p[0],fill:'none',stroke:p[1],'stroke-width':2})));
+  const spinesR=[['Spine1 ~33%',24,'#059669'],['Spine2 ~33%',52,'#0284c7'],['Spine3 ~33%',80,'#d97706']];
+  spinesR.forEach((s,i)=>{txt(648,s[1]+14,s[0],s[2],9);});
+  // moving packets on right
+  rpaths.forEach((p,i)=>{
+    const c=el('circle',{r:4,fill:rcols[i]});
+    c.appendChild(el('animateMotion',{dur:'2s',begin:(i*.4)+'s',repeatCount:'indefinite',path:p[0]}));
+    svg.appendChild(c);
+  });
+  txt(620,138,'RNIC 哈希 (src_IP+dst_IP+src_QPN+dst_QPN)','#059669',8.5);
+  txt(620,153,'→ 每个 QP 获得不同的 UDP 源端口','#059669',9);
+  txt(620,168,'→ 流被分散到所有 spine','#059669',9);
+})();
+
+/* ============ DCQCN feedback loop ============ */
+(function(){
+  const svg=document.getElementById('dcqcn-svg');
+  const NS='http://www.w3.org/2000/svg';
+  function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+  function txt(x,y,s,fill,size,weight){const t=el('text',{x,y,'text-anchor':'middle',fill,'font-size':size||10,'font-weight':weight||400});t.textContent=s;svg.appendChild(t);return t;}
+  const defs=el('defs',{});
+  const mk=el('marker',{id:'ar2',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'});
+  mk.appendChild(el('path',{d:'M2 1L8 5L2 9',fill:'none',stroke:'context-stroke','stroke-width':1.5,'stroke-linecap':'round'}));defs.appendChild(mk);svg.appendChild(defs);
+  // Actor 1 switch
+  svg.appendChild(el('rect',{x:300,y:20,width:220,height:120,rx:9,fill:'#f7f9fc',stroke:'#d97706','stroke-width':1.6}));
+  txt(410,48,'交换机（角色 1）','#d97706',12,600);
+  txt(410,66,'队列深度超过 ECN 阈值','#475569',10);
+  txt(410,82,'标记 IP ECN 位：ECT → CE (11)','#475569',10);
+  txt(410,98,'不丢弃报文','#475569',10);
+  txt(410,114,'交换机层面不改变速率','#d97706',10);
+  svg.appendChild(el('rect',{x:385,y:0,width:50,height:16,rx:4,fill:'rgba(217,119,6,.15)',stroke:'#d97706'}));txt(410,11,'ECN 标记','#d97706',9);
+  // Actor 2 receiver
+  svg.appendChild(el('rect',{x:580,y:140,width:210,height:120,rx:9,fill:'#f7f9fc',stroke:'#0284c7','stroke-width':1.6}));
+  txt(685,168,'接收方（角色 2）','#0284c7',12,600);
+  txt(685,186,'看到带 CE 标记的报文','#475569',10);
+  txt(685,202,'50µs 内生成 CNP','#475569',10);
+  txt(685,218,'CNP：opcode=0x81，空 payload','#475569',10);
+  txt(685,234,'每条流每 50µs 最多 1 个 CNP','#0284c7',10);
+  // Actor 3 sender
+  svg.appendChild(el('rect',{x:30,y:140,width:210,height:120,rx:9,fill:'#f7f9fc',stroke:'#059669','stroke-width':1.6}));
+  txt(135,168,'发送方（角色 3）','#059669',12,600);
+  txt(135,186,'收到 CNP 报文','#475569',10);
+  txt(135,202,'Rate ← 当前速率 × (1 − Rhai)','#475569',10);
+  txt(135,218,'Rhai 通常 0.5（速率减半）','#475569',10);
+  txt(135,234,'平静期后加性增加','#059669',10);
+  // arrows
+  const p1='M 520 80 Q 580 80 620 140';svg.appendChild(el('path',{d:p1,fill:'none',stroke:'#d97706','stroke-width':2,'marker-end':'url(#ar2)'}));txt(595,102,'带 CE 标记的报文','#d97706',9);
+  const p2='M 580 200 Q 450 240 240 200';svg.appendChild(el('path',{d:p2,fill:'none',stroke:'#0284c7','stroke-width':2,'marker-end':'url(#ar2)'}));txt(410,256,'CNP 报文（反向路径：目的 QP→源 QP）','#0284c7',10);
+  const p3='M 135 140 Q 135 80 300 80';svg.appendChild(el('path',{d:p3,fill:'none',stroke:'#059669','stroke-width':2,'marker-end':'url(#ar2)'}));txt(200,72,'速率降低','#059669',9);txt(200,88,'队列回落','#059669',9);
+  // moving packets around loop
+  [[p1,'#d97706',0],[p2,'#0284c7',1.3],[p3,'#059669',2.6]].forEach(o=>{
+    const c=el('circle',{r:4.5,fill:o[1]});
+    c.appendChild(el('animateMotion',{dur:'4.5s',begin:o[2]+'s',repeatCount:'indefinite',path:o[0]}));
+    svg.appendChild(c);
+  });
+})();
+
+/* ============ ECMP canvas demo ============ */
+const eC=document.getElementById('ecmp-canvas');
+const eCtx=eC.getContext('2d');
+const EW=820,EH=300;
+const spines=[{x:200,y:60},{x:360,y:60},{x:520,y:60},{x:680,y:60}];
+const srvA={x:80,y:230},srvB={x:750,y:230};
+const spineLoads=[0,0,0,0];
+const flowColors=['#7c3aed','#059669','#0284c7','#d97706','#dc2626','#db2777','#16a34a'];
+let eFlows=[],eAnimRunning=false;
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+/* render canvas at device-pixel resolution so text/lines stay crisp when CSS scales it */
+function setupHiDPI(canvas,ctx,LW,LH){
+  const dpr=window.devicePixelRatio||1;
+  const cssW=canvas.clientWidth||LW;
+  const scale=cssW/LW;
+  canvas.width=Math.round(cssW*dpr);
+  canvas.height=Math.round(LH*scale*dpr);
+  canvas.style.height=(LH*scale)+'px';
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
+}
+function ecmpDraw(){
+  eCtx.clearRect(0,0,EW,EH);
+  // light theme background with subtle grid — matches page technical style
+  eCtx.fillStyle='#f7f9fc';eCtx.fillRect(0,0,EW,EH);
+  eCtx.strokeStyle='#eef2f8';eCtx.lineWidth=1;
+  for(let x=25;x<EW;x+=50){eCtx.beginPath();eCtx.moveTo(x,0);eCtx.lineTo(x,EH);eCtx.stroke();}
+  for(let y=25;y<EH;y+=50){eCtx.beginPath();eCtx.moveTo(0,y);eCtx.lineTo(EW,y);eCtx.stroke();}
+  // links first (under nodes)
+  spines.forEach((sp,i)=>{
+    const load=spineLoads[i];
+    const lc=load>1?'#dc2626':load>0.5?'#d97706':'#0284c7';
+    eCtx.strokeStyle=load>0?lc+'66':'#cbd5e1';eCtx.lineWidth=load>0?1.4:1;
+    eCtx.setLineDash([]);
+    eCtx.beginPath();eCtx.moveTo(srvA.x,srvA.y-24);eCtx.lineTo(sp.x,sp.y+20);eCtx.stroke();
+    eCtx.beginPath();eCtx.moveTo(sp.x,sp.y+20);eCtx.lineTo(srvB.x,srvB.y-24);eCtx.stroke();
+  });
+  // server A
+  eCtx.fillStyle='#ffffff';eCtx.strokeStyle='#7c3aed';eCtx.lineWidth=1.6;
+  rr(eCtx,srvA.x-48,srvA.y-24,96,48,7);eCtx.fill();eCtx.stroke();
+  eCtx.fillStyle='#7c3aed';eCtx.font='600 11px '+getComputedStyle(document.body).getPropertyValue('--mono');eCtx.textAlign='center';
+  eCtx.fillText('服务器 A',srvA.x,srvA.y-4);eCtx.fillStyle='#64748b';eCtx.font='9px monospace';eCtx.fillText('src:192.168.0.1',srvA.x,srvA.y+11);
+  // server B
+  eCtx.fillStyle='#ffffff';eCtx.strokeStyle='#059669';eCtx.lineWidth=1.6;
+  rr(eCtx,srvB.x-48,srvB.y-24,96,48,7);eCtx.fill();eCtx.stroke();
+  eCtx.fillStyle='#059669';eCtx.font='600 11px sans-serif';eCtx.fillText('服务器 B',srvB.x,srvB.y-4);eCtx.fillStyle='#64748b';eCtx.font='9px monospace';eCtx.fillText('dst:192.168.3.1',srvB.x,srvB.y+11);
+  // spines
+  spines.forEach((sp,i)=>{
+    const load=spineLoads[i];
+    const col=load>1?'#dc2626':load>0.5?'#d97706':'#0284c7';
+    eCtx.fillStyle='#ffffff';eCtx.strokeStyle=col;eCtx.lineWidth=load>0?2:1.4;
+    rr(eCtx,sp.x-46,sp.y-20,92,40,7);eCtx.fill();eCtx.stroke();
+    eCtx.textAlign='center';eCtx.fillStyle=col;eCtx.font='600 11px sans-serif';eCtx.fillText('Spine '+(i+1),sp.x,sp.y-3);
+    eCtx.fillStyle='#eef2f8';rr(eCtx,sp.x-42,sp.y+7,84,11,3);eCtx.fill();
+    if(load>0)eCtx.fillRect(sp.x-42,sp.y+7,Math.min(84,load*84),11);
+    eCtx.textAlign='right';eCtx.font='700 8px monospace';
+    eCtx.fillStyle=load>0.32?'#ffffff':'#64748b';
+    eCtx.fillText(Math.round(load*100)+'%',sp.x+37,sp.y+16);
+    eCtx.textAlign='center';
+  });
+  // particles
+  eFlows.forEach(f=>{
+    if(f.t<0)return;
+    const t=Math.min(1,f.t),sp=spines[f.spineIdx];
+    let px,py;
+    if(t<0.5){const lt=t*2;px=srvA.x+(sp.x-srvA.x)*lt;py=(srvA.y-24)+((sp.y+20)-(srvA.y-24))*lt;}
+    else{const lt=(t-.5)*2;px=sp.x+(srvB.x-sp.x)*lt;py=(sp.y+20)+((srvB.y-24)-(sp.y+20))*lt;}
+    const g=eCtx.createRadialGradient(px,py,0,px,py,11);
+    g.addColorStop(0,f.col+'44');g.addColorStop(1,f.col+'00');
+    eCtx.fillStyle=g;eCtx.beginPath();eCtx.arc(px,py,11,0,Math.PI*2);eCtx.fill();
+    eCtx.beginPath();eCtx.arc(px,py,5,0,Math.PI*2);eCtx.fillStyle=f.col;eCtx.fill();
+    eCtx.fillStyle=f.col;eCtx.font='600 9px monospace';eCtx.textAlign='center';
+    eCtx.fillText('src:'+f.srcPort,px,py-10);
+    eCtx.fillText('→S'+(f.spineIdx+1),px,py-21);
+  });
+  eCtx.textAlign='center';eCtx.fillStyle='#94a3b8';eCtx.font='9px monospace';
+  eCtx.fillText('每条流对五元组做哈希以选择 spine · 负载条显示相对利用率',EW/2,EH-8);
+}
+function ecmpSend(){
+  const srcPorts=['0xC001','0xC002','0xC003','0xC004','0xD001','0xD002'];
+  const sp=Math.floor(Math.random()*4);
+  const col=flowColors[eFlows.length%flowColors.length];
+  const port=srcPorts[eFlows.length%srcPorts.length];
+  eFlows.push({spineIdx:sp,col,srcPort:port,t:-0.1});
+  spineLoads[sp]=Math.min(2,spineLoads[sp]+0.35);
+  document.getElementById('ecmp-stat').textContent=`流 src:${port} 被哈希到 Spine ${sp+1}（哈希值 → 索引 ${sp}），负载：${Math.round(spineLoads[sp]*100)}%`;
+  if(!eAnimRunning){eAnimRunning=true;ecmpLoop();}
+}
+function ecmpReset(){
+  eFlows=[];spineLoads.fill(0);eAnimRunning=false;
+  document.getElementById('ecmp-stat').textContent='点击「发送流」，观察 ECMP 如何把新流哈希到某条路径';ecmpDraw();
+}
+function ecmpLoop(){
+  eFlows.forEach(f=>{f.t+=0.012;});
+  eFlows=eFlows.filter(f=>f.t<1.2);
+  if(eFlows.length===0)eAnimRunning=false;
+  ecmpDraw();
+  if(eAnimRunning)requestAnimationFrame(ecmpLoop);
+}
+setupHiDPI(eC,eCtx,EW,EH);ecmpDraw();
+
+/* ============ PFC canvas demo ============ */
+const pC=document.getElementById('pfc-canvas');
+const pCtx=pC.getContext('2d');
+const PW=820,PH=240;
+const pfcNodes=[
+  {x:90,y:110,label:'服务器 A',role:'发送方',col:'#7c3aed',qfill:0,paused:false,cjk:true},
+  {x:255,y:110,label:'ToR 交换机 1',role:'交换机',col:'#0284c7',qfill:0,paused:false,cjk:true},
+  {x:420,y:110,label:'Spine 交换机',role:'交换机',col:'#059669',qfill:0,paused:false,cjk:true},
+  {x:585,y:110,label:'ToR 交换机 2',role:'交换机',col:'#d97706',qfill:0,paused:false,cjk:true},
+  {x:745,y:110,label:'服务器 B',role:'接收方（慢）',col:'#dc2626',qfill:0,paused:false,cjk:true},
+];
+let pfcRunning2=false,pfcStep=0,pfcTimer=null;
+function pfcDraw2(){
+  pCtx.clearRect(0,0,PW,PH);
+  pCtx.fillStyle='#f7f9fc';pCtx.fillRect(0,0,PW,PH);
+  pCtx.strokeStyle='#eef2f8';pCtx.lineWidth=1;
+  for(let x=25;x<PW;x+=50){pCtx.beginPath();pCtx.moveTo(x,0);pCtx.lineTo(x,PH);pCtx.stroke();}
+  for(let y=25;y<PH;y+=50){pCtx.beginPath();pCtx.moveTo(0,y);pCtx.lineTo(PW,y);pCtx.stroke();}
+  for(let i=0;i<pfcNodes.length-1;i++){
+    const a=pfcNodes[i],b=pfcNodes[i+1];
+    pCtx.strokeStyle=a.paused?'#dc2626':'#cbd5e1';pCtx.lineWidth=a.paused?1.8:1.2;
+    pCtx.setLineDash(a.paused?[5,3]:[]);
+    pCtx.beginPath();pCtx.moveTo(a.x+46,a.y);pCtx.lineTo(b.x-46,b.y);pCtx.stroke();pCtx.setLineDash([]);
+    if(a.paused){pCtx.fillStyle='#dc2626';pCtx.font='600 9px monospace';pCtx.textAlign='center';pCtx.fillText('PAUSE',a.x+(b.x-a.x)/2,a.y-12);}
+  }
+  pfcNodes.forEach(n=>{
+    const bord=n.paused?'#dc2626':n.col;
+    pCtx.fillStyle='#ffffff';pCtx.strokeStyle=bord;pCtx.lineWidth=n.paused?2:1.5;
+    rr(pCtx,n.x-46,n.y-38,92,76,7);pCtx.fill();pCtx.stroke();
+    pCtx.fillStyle=bord;pCtx.font='600 11px sans-serif';pCtx.textAlign='center';pCtx.fillText(n.label,n.x,n.y-16);
+    pCtx.fillStyle='#64748b';pCtx.font='9px sans-serif';pCtx.fillText(n.role,n.x,n.y-2);
+    pCtx.fillStyle='#eef2f8';rr(pCtx,n.x-36,n.y+10,72,18,3);pCtx.fill();
+    const qcol=n.qfill>.8?'#dc2626':n.qfill>.5?'#d97706':'#059669';
+    if(n.qfill>0){pCtx.fillStyle=qcol;pCtx.fillRect(n.x-36,n.y+10,Math.min(72,n.qfill*72),18);}
+    pCtx.fillStyle='#94a3b8';pCtx.font='8px monospace';pCtx.fillText('Q:'+Math.round(n.qfill*100)+'%',n.x,n.y+22);
+    if(n.paused){pCtx.fillStyle='#dc2626';pCtx.font='700 9px sans-serif';pCtx.fillText('⏸ 已暂停',n.x,n.y-29);}
+  });
+  const msgs=['正常运行','接收方变慢 — 缓存堆积','ToR2 缓存临界 — 发送 PFC PAUSE','Spine 被暂停 — 自身缓存填满','ToR1 被暂停 — 级联继续','服务器 A 被暂停 — PAUSE 风暴已回传','接收方赶上 — 发送 RESUME','所有节点恢复 — 回到正常'];
+  pCtx.fillStyle='#64748b';pCtx.font='10px sans-serif';pCtx.textAlign='center';pCtx.fillText(msgs[Math.min(pfcStep,msgs.length-1)],PW/2,PH-9);
+}
+const pfcStates=[
+  ()=>{pfcNodes.forEach(n=>{n.qfill=0.1;n.paused=false;});},
+  ()=>{pfcNodes[4].qfill=0.3;pfcNodes[3].qfill=0.5;},
+  ()=>{pfcNodes[4].qfill=0.5;pfcNodes[3].qfill=0.9;pfcNodes[3].paused=false;},
+  ()=>{pfcNodes[3].qfill=0.95;pfcNodes[3].paused=true;pfcNodes[2].qfill=0.6;},
+  ()=>{pfcNodes[2].qfill=0.88;pfcNodes[2].paused=true;pfcNodes[1].qfill=0.5;},
+  ()=>{pfcNodes[1].qfill=0.7;pfcNodes[1].paused=true;pfcNodes[0].paused=true;pfcNodes[0].qfill=0.2;},
+  ()=>{pfcNodes[4].qfill=0.2;pfcNodes[3].qfill=0.4;pfcNodes[3].paused=false;pfcNodes[2].paused=false;pfcNodes[2].qfill=0.3;},
+  ()=>{pfcNodes.forEach(n=>{n.qfill=0.1;n.paused=false;});},
+];
+function runPFC(){
+  if(pfcRunning2)return;
+  pfcRunning2=true;pfcStep=0;
+  document.getElementById('pfc-stat').textContent='正在模拟 PFC 背压级联……';
+  pfcTimer=setInterval(()=>{
+    pfcStep++;
+    if(pfcStep>=pfcStates.length){clearInterval(pfcTimer);pfcRunning2=false;document.getElementById('pfc-stat').textContent='动画完成，可点击「触发拥塞」重播。';return;}
+    pfcStates[pfcStep]();pfcDraw2();
+  },900);
+  pfcStates[0]();pfcDraw2();
+}
+function resetPFC(){
+  clearInterval(pfcTimer);pfcRunning2=false;pfcStep=0;pfcStates[0]();pfcDraw2();
+  document.getElementById('pfc-stat').textContent='点击模拟慢接收方引发的 PFC 背压级联';
+}
+setupHiDPI(pC,pCtx,PW,PH);pfcDraw2();
+
+/* keep both canvases crisp on resize / zoom */
+window.addEventListener('resize',()=>{
+  setupHiDPI(eC,eCtx,EW,EH);ecmpDraw();
+  setupHiDPI(pC,pCtx,PW,PH);pfcDraw2();
+});
+</script>
+</body>
+</html>
